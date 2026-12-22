@@ -22,7 +22,7 @@ function fixture(pages, { noNext = false, auth = false, unchanged = false, neste
     evaluate:async(tab,expr)=>{assert.equal(tab,7);return vm.runInContext(expr,browser);}, sleep:async()=>{} });
   const source = fs.readFileSync(sourceUrl,'utf8').replace(/^import .*from '\.\/driver\.mjs';\n/m,'').replace(/^export /gm,'');
   vm.runInContext(source,ctx);
-  return {collect:()=>vm.runInContext('collectXhsVideos()',ctx),closes:()=>closes};
+  return {collect:()=>vm.runInContext('collectXhsVideos({withTab,evaluate,sleep})',ctx),closes:()=>closes};
 }
 
 test('XHS reads every pagination page, preserves zero views and excludes unpublished notes',async()=>{

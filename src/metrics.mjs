@@ -3,14 +3,9 @@ import { evaluate, withTab, sleep } from './driver.mjs';
 import { DOUYIN_CARD } from './account-douyin.mjs';
 import { SITE } from './site.mjs';
 
+import { num, xCounts } from './metric-count.mjs';
+export { num };
 const J = JSON.stringify;
-// "1.2万" "578.3 萬" "6,017" "5.3K" → 数字
-export function num(s) {
-  if (s == null) return null; s = String(s).replace(/,/g, '').trim();
-  const m = s.match(/^([\d.]+)\s*(万|萬|亿|K|M|w)?/i); if (!m) return null;
-  const k = { '万': 1e4, '萬': 1e4, 'w': 1e4, '亿': 1e8, 'k': 1e3, 'm': 1e6 }[(m[2] || '').toLowerCase()] || 1;
-  return Math.round(parseFloat(m[1]) * k);
-}
 const idOf = (url, re) => ((url || '').match(re) || [])[1] || '';
 
 // Threads 网页的文案跟界面语言走。繁体界面的赞是「讚」（台湾）或「讚好」（香港），转发是「轉發」。
@@ -193,8 +188,7 @@ export const collectors = {
       if (!/status\/\d+/.test(u || '')) return null;
       const label = await withTab(u, (t) => evaluate(t, `(()=>{const a=document.querySelector('article');const g=a&&a.querySelector('[role=group][aria-label]');return g?g.getAttribute('aria-label'):null})()`), { wait: 10000 });
       if (!label) return null;
-      const g = (k) => num((label.match(new RegExp('([\\d,.]+[KM]?)\\s+' + k, 'i')) || [])[1]) ?? 0;
-      return { views: g('views?'), likes: g('likes?'), comments: g('repl(?:y|ies)'), favorites: g('bookmarks?'), shares: g('reposts?') };
+      return xCounts(label, 0);
     };
     const v = await one(url);
     const art = ((detail || '').match(/长文\s*(https:\/\/x\.com\/[^\s（）()]+?\/status\/\d+)/) || [])[1];

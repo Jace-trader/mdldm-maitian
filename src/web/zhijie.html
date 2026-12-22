@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>知节工作台</title>
+<link rel="icon" href="icon-180.png">
+<link rel="stylesheet" href="mt.css">
+<link rel="stylesheet" href="zhijie.css">
+<script defer src="mt.js"></script>
+<script type="module" src="zhijie.js"></script>
+</head>
+<body>
+<div class="bgfx"></div>
+<main class="zj">
+<header class="top">
+  <a href="#today" class="logo"><img hidden class="avatar" alt="">知节工作台</a>
+  <nav class="nav" aria-label="工作台"><a href="#today">今日</a><a href="#topics">选题库</a><a href="#works">作品库</a><a href="#calendar">发布日历</a><a href="#review">数据复盘</a></nav>
+  <div class="sync"><span id="readtime"></span><button id="refresh"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 10A8 8 0 1 0 19 16M20 4v6h-6"/></svg>刷新</button></div>
+</header>
+<div id="problem" role="alert"></div>
+<div id="surface" aria-live="polite">读取本地资料中…</div>
+<footer>知节工作台　·　基于麦田　 /　资料保存在本机，原稿只读</footer>
+</main>
+<dialog id="drawer"><div class="drawerbar"><span id="context"></span><button id="close" aria-label="关闭"><svg viewBox="0 0 24 24"><path d="m6 6 12 12m0-12L6 18"/></svg></button></div><div id="detail"></div></dialog>
+<dialog id="editor"><form id="taskform">
+  <h2>新增待办</h2><label>事项<input required name="title" autocomplete="off" placeholder="下一步要做什么？"></label>
+  <label>说明<textarea name="note" rows="4"></textarea></label>
+  <label>分类<select name="lane"><option>近期</option><option>待决定</option><option>暂缓</option></select></label>
+  <div class="buttons"><button type="button" id="cancel">取消</button><button class="primary">保存</button></div>
+  <p role="alert"></p>
+</form></dialog>
+<dialog id="planning"><form id="planform">
+  <div class="bar"><h2>关联与排期</h2><button type="button" id="dismiss" aria-label="关闭排期">×</button></div>
+  <div id="planfields"></div>
+  <p role="alert"></p>
+  <div class="buttons"><button type="button" id="discard">取消</button><button class="primary" id="apply">保存计划</button></div>
+</form></dialog>
+<dialog id="reviewer"><form id="reviewform"></form></dialog>
+</body></html>

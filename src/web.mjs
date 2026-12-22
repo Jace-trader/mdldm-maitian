@@ -405,8 +405,25 @@ export function webListenPlan(web = {}) {
   const loopback = !host || host === '127.0.0.1' || host === 'localhost' || host === '::1';
   return loopback ? { host: '127.0.0.1', loopback6: true, open: false } : { host, loopback6: false, open: true };
 }
-export function startWeb() {
-  const handler = (req, res) => { handle(req, res).catch((e) => { try { send(res, 500, { error: e.message }); } catch {} }); };
+export function startWeb(workspace = null) {
+  // 独立工作台仅使用本机 Web 基础设施，不暴露发布、采集与设置接口。
+  if (workspace && (!W.key || !webListenPlan(W).loopback6)) throw Error('工作台需要本机访问口令');
+  const serve = workspace ? async (req,res) => {
+    const host = '127.0.0.1:' + req.socket.localPort;
+    if (req.headers.host !== host) return send(res,403,{error:'请使用本机地址'});
+    const u = new URL(req.url, 'http://' + host);
+    res.setHeader('Referrer-Policy','no-referrer');
+    res.setHeader('X-Content-Type-Options','nosniff');
+    res.setHeader('Content-Security-Policy',"default-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; style-src 'self' 'unsafe-inline'");
+    const cookie = (req.headers.cookie || '').split(';').map(s=>s.trim()).find(v=>v.startsWith('mt_zhijie='));
+    if (u.pathname === '/zhijie/open' && u.searchParams.get('key') === W.key)
+      return send(res,303,'','text/plain',{'set-cookie': 'mt_zhijie='+W.key+'; Path=/zhijie/; HttpOnly; SameSite=Strict',location:'/zhijie/'});
+    if (cookie !== 'mt_zhijie='+W.key) return send(res,401,'请从本机启动入口打开知节工作台。','text/plain; charset=utf-8');
+    if (req.method !== 'GET' && (req.headers.origin !== 'http://'+host || !req.headers['content-type']?.startsWith('application/json')))
+      return send(res,403,{error:'请在本机工作台操作'});
+    await workspace(req,res,u,send,readJson);
+  } : handle;
+  const handler = (req, res) => { serve(req, res).catch((e) => { try { send(res, 500, { error: workspace ? '工作台读取失败，请检查本机文件' : e.message }); } catch {} }); };
   const peers = [];
   const srv = http.createServer(handler);
   peers.push(srv);
@@ -420,17 +437,18 @@ export function startWeb() {
     for (const s of others) s.close(() => { if (--pending === 0) finish(); });
     return srv;
   };
-  initLogin(ROOT);
+  if (!workspace) initLogin(ROOT);
   const plan = webListenPlan(W);
   srv.listen(W.port, plan.host, () => {
     const port = srv.address().port;
-    if (plan.loopback6) {
+    if (plan.loopback6 && !workspace) {
       const v6 = http.createServer(handler);
       peers.push(v6);
       v6.on('error', (e) => console.error('麦田网页（IPv6 回环）没起来：' + e.message));
       v6.listen(port, '::1');
     }
     const browse = plan.host === '0.0.0.0' || plan.host === '::' ? `http://127.0.0.1:${port}/` : `http://${plan.host.includes(':') ? `[${plan.host}]` : plan.host}:${port}/`;
+    if (workspace) return;
     console.log(`麦田网页：${browse} （${plan.open ? `已按 web.host 监听 ${plan.host}，远程仍建议走隧道` : '只在本机'}。口令在 config.json 的 web.key，不写入日志）`);
   });
   return srv;

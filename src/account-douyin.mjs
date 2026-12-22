@@ -1,5 +1,3 @@
-import { withTab, evaluate, click, sleep } from './driver.mjs';
-
 // 作品卡片根节点。改版后 class 是 video-card-<hash>，同一节点上还有 video-card-v2-<hash>。
 // 不用 creator-work-card：封面、标题等子节点也带这个前缀，会把一张卡片拆成多条。
 export const DOUYIN_CARD = '[class*=video-card-]';
@@ -55,7 +53,8 @@ const readPage = `(() => {
   return {videos,signature:uniqueIds.join(','),finished:disabled};
 })()`;
 
-export async function collectDouyinVideos() {
+export async function collectDouyinVideos(io, { recentOnly = false } = {}) {
+  const { withTab, evaluate, click, sleep } = io ?? await import('./driver.mjs');
   return withTab('https://creator.douyin.com/creator-micro/content/manage', async tab => {
     const videos = new Map(), seen = new Set();
     let previous = '', stalled = 0;
@@ -79,7 +78,7 @@ export async function collectDouyinVideos() {
       if (seen.has(data.signature)) throw new Error('抖音分页重复，未保存不完整采集');
       seen.add(data.signature);
       for (const video of data.videos) videos.set(video.id, video);
-      if (data.finished) return [...videos.values()];
+      if (recentOnly || data.finished) return [...videos.values()];
       previous = data.signature;
       if (data.scroll) await evaluate(tab, SCROLL);
       else await click(tab, `document.querySelector(${JSON.stringify(NEXT)})`);

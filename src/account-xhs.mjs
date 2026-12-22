@@ -1,5 +1,3 @@
-import { evaluate, withTab, sleep } from './driver.mjs';
-
 const nextButton = `([...document.querySelectorAll('button,[role="button"],a')].find(e => {
   const r = e.getBoundingClientRect(), label = e.getAttribute('aria-label') || e.getAttribute('title') || e.innerText || '';
   return r.width > 0 && r.height > 0 && (/下一页|next page/i.test(label) || /btn-next|pagination-next|next-page/.test(String(e.className)));
@@ -23,7 +21,8 @@ const count = value => {
   return m ? Math.round(Number(m[1]) * ({万:1e4,亿:1e8,k:1e3,m:1e6,w:1e4}[m[2]?.toLowerCase()] || 1)) : null;
 };
 
-export async function collectXhsVideos() {
+export async function collectXhsVideos(io, { recentOnly = false } = {}) {
+  const { evaluate, withTab, sleep } = io ?? await import('./driver.mjs');
   return withTab('https://creator.xiaohongshu.com/new/note-manager', async tab => {
     const rows = new Map(), all = new Set();
     let state = await evaluate(tab, readPage), stagnant = 0;
@@ -43,7 +42,7 @@ export async function collectXhsVideos() {
         rows.set(c.id, {id:c.id,title:c.title,url:`https://www.xiaohongshu.com/explore/${c.id}`,publishedAt:date && Number.isFinite(date.getTime()) ? date.toISOString() : null,
           views:count(c.stats[0]),comments:count(c.stats[1]),likes:count(c.stats[2]),favorites:count(c.stats[3]),shares:count(c.stats[4]),extra:{}});
       }
-      if (state.ended || state.endText || (all.size > 0 && state.total != null && all.size >= state.total) || (!all.size && state.empty)) return [...rows.values()];
+      if (recentOnly || state.ended || state.endText || (all.size > 0 && state.total != null && all.size >= state.total) || (!all.size && state.empty)) return [...rows.values()];
       const signature = state.cards.map(c => c.id).join('|');
       if (state.next) {
         await evaluate(tab, `(()=>{const next=${nextButton};if(!next||next.disabled||next.getAttribute('aria-disabled')==='true')return false;next.click();return true})()`);

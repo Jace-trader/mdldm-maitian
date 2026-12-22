@@ -20,6 +20,7 @@ import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { pathToFileURL } from 'node:url';
 import { pluginDir } from './plugin.mjs';
+import { clean, hashTags, splitTopics } from './web/maitian-copy.mjs';
 // 字段规则来自麦田发布助手（默认是商店版，跟着插件自动更新）
 const { validate } = await import(pathToFileURL(join(pluginDir(), 'lib', 'bundle.js')).href);
 
@@ -31,7 +32,6 @@ const [mdPath, dir] = args;
 if (!mdPath || !dir) { console.error('用法：node tools/make-publish.mjs <发布素材.md> <工程目录> [--require 标签] [--schedule "YYYY-MM-DD HH:mm"]'); process.exit(2); }
 
 const md = readFileSync(mdPath, 'utf8').replace(/\r\n/g, '\n');
-const clean = (s) => s.split('\n').map(l => l.replace(/\s+$/, '')).join('\n').trim();
 
 // 按「## 一、xxx」切节，节名去掉序号
 const sections = {};
@@ -49,15 +49,6 @@ function field(text, label) {
   const m = text.match(re);
   return m ? clean(m[1]) : null;
 }
-const hashTags = (line) => (line.match(/#[^\s#]+/g) || []).map(t => t.slice(1));
-// 正文最后一行如果全是 #话题，拆出来
-function splitTopics(body) {
-  const lines = body.split('\n');
-  const last = lines[lines.length - 1].trim();
-  if (last && last.split(/\s+/).every(w => w.startsWith('#'))) return { body: clean(lines.slice(0, -1).join('\n')), topics: hashTags(last) };
-  return { body, topics: [] };
-}
-
 const header = (k) => { const m = md.match(new RegExp(`^> ${k}：\\s*(.+?)\\s*$`, 'm')); return m ? m[1] : null; };
 const title = (md.match(/^# (.+)$/m) || [])[1] || basename(dir);
 const episode = +(header('序号') || 0) || undefined;
